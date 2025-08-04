@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Doctor</title>
+    <!-- Core functionality libraries from stable CDNs -->
+    <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script>
+        // PDF.js worker source must be set before use
+        window.addEventListener('DOMContentLoaded', function() {
+            if (window.pdfjsLib) {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+            }
+        });
+    </script>
+    <style>
+        /* Custom CSS written from scratch */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        :root {
+            --red-color: #ef4444;
+            --red-dark-color: #dc2626;
+            --blue-color: #3b82f6;
+            --green-color: #22c55e;
+            --yellow-color: #eab308;
+            --gray-light-color: #f3f4f6;
+            --gray-mid-color: #6b7280;
+            --gray-dark-color: #1f2937;
+            --white-color: #ffffff;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--gray-light-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        .header {
+            width: 100%;
+            background-color: var(--white-color);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            padding: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 1.875rem; /* 30px */
+            font-weight: 700;
+        }
+
+        .logo-i { color: var(--gray-dark-color); }
+        .logo-love { color: var(--red-color); }
+        .logo-pdf { color: var(--gray-dark-color); }
+
+        .header-slogan {
+            color: var(--gray-mid-color);
+            display: none;
+        }
+
+        .hero {
+            text-align: center;
+            margin: 2rem 0;
+        }
+
+        .hero-title {
+            font-size: 2.25rem; /* 36px */
+            font-weight: 700;
+            color: var(--gray-dark-color);
+        }
+        
+        .hero-subtitle {
+            margin-top: 1rem;
+            font-size: 1.125rem; /* 18px */
+            color: var(--gray-mid-color);
+        }
+
+        .tools-grid {
+            margin-top: 3rem;
+            display: grid;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 640px) {
+            .tools-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .header-slogan {
+                display: block;
+            }
+            .hero-title {
+                font-size: 3rem; /* 48px */
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .tools-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+        
+        .tool-card {
+            background-color: var(--white-color);
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: box-shadow 0.3s ease-in-out, transform 0.3s ease-in-out;
+            cursor: pointer;
+            border-top: 4px solid;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .tool-card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transform: scale(1.05);
+        }
+
+        .tool-card.border-red { border-top-color: var(--red-color); }
+        .tool-card.border-blue { border-top-color: var(--blue-color); }
+        .tool-card.border-yellow { border-top-color: var(--yellow-color); }
+        .tool-card.border-green { border-top-color: var(--green-color); }
+        
+        .tool-icon {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 4rem;
+            width: 4rem;
+            border-radius: 9999px; /* full circle */
+            margin: 0 auto 1rem;
+        }
+        
+        .tool-icon.bg-red { background-color: rgba(239, 68, 68, 0.1); }
+        .tool-icon.text-red { color: var(--red-color); }
+        .tool-icon.bg-blue { background-color: rgba(59, 130, 246, 0.1); }
+        .tool-icon.text-blue { color: var(--blue-color); }
+        .tool-icon.bg-yellow { background-color: rgba(234, 179, 8, 0.1); }
+        .tool-icon.text-yellow { color: var(--yellow-color); }
+        .tool-icon.bg-green { background-color: rgba(34, 197, 94, 0.1); }
+        .tool-icon.text-green { color: var(--green-color); }
+
+        .tool-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: var(--gray-dark-color);
+        }
+
+        .tool-description {
+            font-size: 0.875rem;
+            color: var(--gray-mid-color);
+            margin-top: 0.5rem;
+        }
+
+        .tool-content {
+            margin-top: 3rem;
+            background-color: var(--white-color);
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease-in-out;
+            transform: scaleY(0);
+            opacity: 0;
+            transform-origin: top;
+            max-height: 0; /* Initially collapsed */
+            overflow: hidden;
+        }
+
+        .tool-content.active {
+            transform: scaleY(1);
+            opacity: 1;
+            max-height: 1000px; /* Animate height to a large enough value */
+        }
+
+        .tool-content-title {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--gray-dark-color);
+            margin-bottom: 1rem;
+        }
+
+        .file-drop-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1.5rem;
+            background-color: var(--gray-light-color);
+            border-radius: 0.5rem;
+            border: 2px dashed #d1d5db;
+            transition: border-color 0.3s ease-in-out;
+        }
+
+        .file-drop-area:hover {
+            border-color: #9ca3af;
+        }
+
+        .file-drop-area-icon {
+            height: 3rem;
+            width: 3rem;
+            color: #9ca3af;
+            margin-bottom: 1rem;
+        }
+
+        .file-drop-area p {
+            color: var(--gray-mid-color);
+            margin-bottom: 1rem;
+        }
+
+        .file-input-label {
+            background-color: var(--red-color);
+            color: var(--white-color);
+            font-weight: 700;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: background-color 0.3s ease-in-out;
+            cursor: pointer;
+        }
+
+        .file-input-label:hover {
+            background-color: var(--red-dark-color);
+        }
+
+        .extra-ui {
+            margin-top: 1rem;
+        }
+
+        .extra-ui label {
+            display: block;
+            color: var(--gray-dark-color);
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .extra-ui input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            outline: none;
+            transition: box-shadow 0.3s ease-in-out;
+        }
+
+        .extra-ui input:focus {
+            box-shadow: 0 0 0 2px var(--blue-color);
+        }
+
+        .action-button {
+            margin-top: 1.5rem;
+            width: 100%;
+            background-color: var(--red-color);
+            color: var(--white-color);
+            font-weight: 700;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: background-color 0.3s ease-in-out;
+            border: none;
+            cursor: pointer;
+        }
+
+        .action-button:hover {
+            background-color: var(--red-dark-color);
+        }
+
+        .status-message {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            display: none;
+        }
+
+        .status-message.info { background-color: #e0f2fe; color: #075985; }
+        .status-message.success { background-color: #dcfce7; color: #166534; }
+        .status-message.error { background-color: #fee2e2; color: #991b1b; }
+        .status-message.active { display: block; }
+
+        .download-area {
+            margin-top: 1.5rem;
+            display: none;
+        }
+        
+        .download-area.active { display: block; }
+        
+        .download-area h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--gray-dark-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .download-links {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .download-link {
+            background-color: var(--green-color);
+            color: var(--white-color);
+            font-weight: 700;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.3s ease-in-out;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .download-link:hover {
+            background-color: #15803d;
+        }
+
+        .footer {
+            width: 100%;
+            background-color: var(--gray-dark-color);
+            color: var(--white-color);
+            padding: 1rem;
+            text-align: center;
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Section -->
+    <header class="header">
+        <div class="container header-content">
+            <a href="#" class="logo">
+                <span class="logo-i">PDF</span><span class="logo-love">Doctor</span>
+            </a>
+            <p class="header-slogan">Your simple, in-browser PDF tools.</p>
+        </div>
+    </header>
+
+    <!-- Main Content Section -->
+    <main class="container">
+        <!-- Hero Section -->
+        <section class="hero">
+            <h1 class="hero-title">Easy to use PDF tools</h1>
+            <p class="hero-subtitle">All the tools you need to work with PDFs, right here in your browser.</p>
+        </section>
+
+        <!-- Tools Grid -->
+        <section class="tools-grid">
+            <!-- Tool Card: Merge PDF -->
+            <div id="tool-merge" class="tool-card border-red">
+                <div class="tool-icon bg-red">
+                    <svg class="h-8 w-8 text-red" fill="currentColor" viewBox="0 0 20 20"><path d="M12 2a1 1 0 011 1v2.5a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1h8zM4 9a1 1 0 011-1h12a1 1 0 011 1v8a1 1 0 01-1 1H5a1 1 0 01-1-1V9zm2-4a1 1 0 000 2h6a1 1 0 000-2H6z"/></svg>
+                </div>
+                <h3 class="tool-title">Merge PDF</h3>
+                <p class="tool-description">Combine multiple PDFs into one single file.</p>
+            </div>
+
+            <!-- Tool Card: Split PDF -->
+            <div id="tool-split" class="tool-card border-blue">
+                <div class="tool-icon bg-blue">
+                    <svg class="h-8 w-8 text-blue" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v6h6a1 1 0 010 2h-6v6a1 1 0 01-2 0v-6H3a1 1 0 010-2h6V3a1 1 0 011-1zm0 2a1 1 0 00-1 1v4H5a1 1 0 000 2h4v4a1 1 0 002 0v-4h4a1 1 0 000-2h-4V5a1 1 0 00-1-1z" clip-rule="evenodd" fill-rule="evenodd"/><path d="M10 18a1 1 0 01-1-1V3a1 1 0 112 0v14a1 1 0 01-1 1z" clip-rule="evenodd" fill-rule="evenodd"/><path d="M18 10a1 1 0 01-1 1H3a1 1 0 110-2h14a1 1 0 011 1z"/></svg>
+                </div>
+                <h3 class="tool-title">Split PDF</h3>
+                <p class="tool-description">Split one PDF into individual pages or a custom range.</p>
+            </div>
+
+            <!-- Tool Card: PDF to JPG -->
+            <div id="tool-pdf-to-jpg" class="tool-card border-yellow">
+                <div class="tool-icon bg-yellow">
+                    <svg class="h-8 w-8 text-yellow" fill="currentColor" viewBox="0 0 20 20"><path d="M12 2a1 1 0 011 1v2.5a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1h8zM4 9a1 1 0 011-1h12a1 1 0 011 1v8a1 1 0 01-1 1H5a1 1 0 01-1-1V9zm2-4a1 1 0 000 2h6a1 1 0 000-2H6z"/></svg>
+                </div>
+                <h3 class="tool-title">PDF to JPG</h3>
+                <p class="tool-description">Convert each PDF page into a JPG image.</p>
+            </div>
+
+            <!-- Tool Card: JPG to PDF -->
+            <div id="tool-jpg-to-pdf" class="tool-card border-green">
+                <div class="tool-icon bg-green">
+                    <svg class="h-8 w-8 text-green" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v2.5a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1h6zM4 9a1 1 0 011-1h12a1 1 0 011 1v8a1 1 0 01-1 1H5a1 1 0 01-1-1V9zm2-4a1 1 0 000 2h6a1 1 0 000-2H6z" clip-rule="evenodd" fill-rule="evenodd"/><path d="M10 2a1 1 0 011 1v2.5a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1h6zM4 9a1 1 0 011-1h12a1 1 0 011 1v8a1 1 0 01-1 1H5a1 1 0 01-1-1V9zm2-4a1 1 0 000 2h6a1 1 0 000-2H6z"/></svg>
+                </div>
+                <h3 class="tool-title">JPG to PDF</h3>
+                <p class="tool-description">Combine JPG images into a single PDF file.</p>
+            </div>
+        </section>
+
+        <!-- Tool Content Section -->
+        <section id="tool-content" class="tool-content">
+            <h2 id="tool-title" class="tool-content-title"></h2>
+            <div id="tool-ui">
+                <!-- UI for each tool will be injected here -->
+            </div>
+            <div id="status-message" class="status-message"></div>
+            <div id="download-area" class="download-area">
+                <h3>Download your file(s)</h3>
+                <!-- Download links will be injected here -->
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2023 iLovePDF Clone. All rights reserved. Built with ❤️</p>
+    </footer>
+
+    <script>
+        // --- Helper Functions ---
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status-message');
+            statusDiv.textContent = message;
+            statusDiv.className = `status-message active ${type}`;
+        }
+
+        function clearStatus() {
+            const statusDiv = document.getElementById('status-message');
+            statusDiv.textContent = '';
+            statusDiv.classList.remove('active', 'info', 'success', 'error');
+        }
+
+        function showDownload(files) {
+            const downloadArea = document.getElementById('download-area');
+            const downloadLinks = downloadArea.querySelector('.download-links');
+            if (downloadLinks) downloadLinks.remove();
+            
+            const newLinksDiv = document.createElement('div');
+            newLinksDiv.className = "download-links";
+
+            files.forEach((file, index) => {
+                const a = document.createElement('a');
+                a.href = file.url;
+                a.download = file.name;
+                a.textContent = file.name;
+                a.className = "download-link";
+                newLinksDiv.appendChild(a);
+            });
+            downloadArea.appendChild(newLinksDiv);
+            downloadArea.classList.add('active');
+        }
+
+        function clearDownload() {
+            const downloadArea = document.getElementById('download-area');
+            const downloadLinks = downloadArea.querySelector('.download-links');
+            if (downloadLinks) downloadLinks.remove();
+            downloadArea.classList.remove('active');
+        }
+
+        // --- Core Tool Implementations ---
+
+        // Merge PDF function
+        async function mergePdfs(files) {
+            clearStatus();
+            clearDownload();
+            showStatus('Merging PDFs...', 'info');
+            try {
+                const pdfDoc = await PDFLib.PDFDocument.create();
+                for (const file of files) {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const donorPdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+                    const pages = await pdfDoc.copyPages(donorPdfDoc, donorPdfDoc.getPageIndices());
+                    pages.forEach(page => pdfDoc.addPage(page));
+                }
+                const pdfBytes = await pdfDoc.save();
+                const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+                showStatus('PDFs merged successfully!', 'success');
+                showDownload([{ name: 'merged.pdf', url: url }]);
+            } catch (error) {
+                showStatus('Error merging PDFs: ' + error.message, 'error');
+                console.error('Merge PDF Error:', error);
+            }
+        }
+
+        // Split PDF function
+        async function splitPdf(file, pageRange) {
+            clearStatus();
+            clearDownload();
+            showStatus('Splitting PDF...', 'info');
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+                const pageIndices = pdfDoc.getPageIndices();
+                const pagesToSplit = parsePageRange(pageRange, pageIndices.length);
+
+                if (pagesToSplit.length === 0) {
+                    showStatus('No valid pages to split found.', 'error');
+                    return;
+                }
+
+                const newPdf = await PDFLib.PDFDocument.create();
+                const copiedPages = await newPdf.copyPages(pdfDoc, pagesToSplit);
+                copiedPages.forEach(page => newPdf.addPage(page));
+
+                const pdfBytes = await newPdf.save();
+                const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+                showStatus('PDF split successfully!', 'success');
+                showDownload([{ name: `split_pages.pdf`, url: url }]);
+            } catch (error) {
+                showStatus('Error splitting PDF: ' + error.message, 'error');
+                console.error('Split PDF Error:', error);
+            }
+        }
+        
+        // Helper to parse page range input
+        function parsePageRange(rangeStr, totalPages) {
+            const pages = new Set();
+            rangeStr.split(',').forEach(part => {
+                part = part.trim();
+                if (part.includes('-')) {
+                    const [start, end] = part.split('-').map(Number);
+                    if (start >= 1 && end <= totalPages && start <= end) {
+                        for (let i = start - 1; i < end; i++) {
+                            pages.add(i);
+                        }
+                    }
+                } else {
+                    const pageNum = Number(part);
+                    if (pageNum >= 1 && pageNum <= totalPages) {
+                        pages.add(pageNum - 1);
+                    }
+                }
+            });
+            return Array.from(pages).sort((a, b) => a - b);
+        }
+
+        // PDF to JPG function
+        async function pdfToJpg(file) {
+            clearStatus();
+            clearDownload();
+            showStatus('Converting PDF to JPG...', 'info');
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                const numPages = pdf.numPages;
+                const images = [];
+
+                for (let i = 1; i <= numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 1.5 });
+                    const canvas = document.createElement('canvas');
+                    const canvasContext = canvas.getContext('2d');
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+
+                    await page.render({ canvasContext, viewport }).promise;
+                    const imageUrl = canvas.toDataURL('image/jpeg');
+                    images.push({ name: `page_${i}.jpg`, url: imageUrl });
+                }
+
+                showStatus('PDF converted to JPGs successfully!', 'success');
+                showDownload(images);
+            } catch (error) {
+                showStatus('Error converting PDF to JPG: ' + error.message, 'error');
+                console.error('PDF to JPG Error:', error);
+            }
+        }
+
+        // JPG to PDF function
+        async function jpgToPdf(files) {
+            clearStatus();
+            clearDownload();
+            showStatus('Converting JPGs to PDF...', 'info');
+            try {
+                const pdfDoc = await PDFLib.PDFDocument.create();
+                for (const file of files) {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const image = await pdfDoc.embedJpg(arrayBuffer);
+                    const page = pdfDoc.addPage([image.width, image.height]);
+                    page.drawImage(image, {
+                        x: 0,
+                        y: 0,
+                        width: image.width,
+                        height: image.height,
+                    });
+                }
+                const pdfBytes = await pdfDoc.save();
+                const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+                showStatus('JPGs converted to PDF successfully!', 'success');
+                showDownload([{ name: 'images.pdf', url: url }]);
+            } catch (error) {
+                showStatus('Error converting JPGs to PDF: ' + error.message, 'error');
+                console.error('JPG to PDF Error:', error);
+            }
+        }
+        
+        // --- UI & Event Handlers ---
+        
+        const toolContent = document.getElementById('tool-content');
+        const toolTitle = document.getElementById('tool-title');
+        const toolUI = document.getElementById('tool-ui');
+        const toolCards = document.querySelectorAll('.tool-card');
+
+        function setupToolUI(title, fileInputMultiple, fileInputAccept, buttonText, actionFunction, extraUI = '') {
+            toolTitle.textContent = title;
+            toolUI.innerHTML = `
+                <div class="file-drop-area">
+                    <svg class="file-drop-area-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-4-4v-1a4 4 0 014-4h4l4-4h4a4 4 0 014 4v1a4 4 0 01-4 4h-4l-4 4z"/>
+                    </svg>
+                    <p>Drag and drop files here, or</p>
+                    <input type="file" id="file-input" style="display:none;" accept="${fileInputAccept}" ${fileInputMultiple ? 'multiple' : ''}>
+                    <label for="file-input" class="file-input-label">
+                        Select file(s)
+                    </label>
+                    <div id="file-list" style="margin-top:1rem;"></div>
+                </div>
+                ${extraUI}
+                <button id="action-button" class="action-button">
+                    ${buttonText}
+                </button>
+            `;
+
+            toolContent.classList.add('active');
+            clearStatus();
+            clearDownload();
+
+            // Show attached files
+            const fileInput = document.getElementById('file-input');
+            const fileListDiv = document.getElementById('file-list');
+            fileInput.addEventListener('change', function () {
+                showAttachedFiles(fileInput.files, fileListDiv);
+            });
+
+            document.getElementById('action-button').onclick = async () => {
+                const files = fileInput.files;
+                if (files.length === 0) {
+                    showStatus('Please select at least one file.', 'error');
+                    return;
+                }
+                if (actionFunction === mergePdfs) {
+                    await mergePdfs(files);
+                } else if (actionFunction === splitPdf) {
+                    const pageRange = document.getElementById('page-range-input').value;
+                    if (!pageRange) {
+                        showStatus('Please enter a page range to split.', 'error');
+                        return;
+                    }
+                    await splitPdf(files[0], pageRange);
+                } else if (actionFunction === pdfToJpg) {
+                    await pdfToJpg(files[0]);
+                } else if (actionFunction === jpgToPdf) {
+                    await jpgToPdf(files);
+                }
+            };
+        }
+
+        // Helper to show attached files
+        function showAttachedFiles(files, container) {
+            if (!files || files.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            let html = '<strong>Files attached:</strong><ul style="padding-left:1rem;">';
+            for (let i = 0; i < files.length; i++) {
+                html += `<li>${files[i].name}</li>`;
+            }
+            html += '</ul>';
+            container.innerHTML = html;
+        }
+
+        // Attach event listeners to tool cards
+        toolCards.forEach(card => {
+            card.addEventListener('click', (event) => {
+                const toolId = event.currentTarget.id;
+                
+                // Reset card styles
+                toolCards.forEach(c => c.classList.remove('border-red', 'border-blue', 'border-yellow', 'border-green'));
+                
+                switch (toolId) {
+                    case 'tool-merge':
+                        event.currentTarget.classList.add('border-red');
+                        setupToolUI('Merge PDF', true, '.pdf', 'Merge PDF Files', mergePdfs);
+                        break;
+                    case 'tool-split':
+                        event.currentTarget.classList.add('border-blue');
+                        const splitExtraUI = `
+                            <div class="extra-ui">
+                                <label for="page-range-input">Page Range (e.g., 1, 3-5)</label>
+                                <input type="text" id="page-range-input" placeholder="Enter pages to extract (e.g., 1, 3-5)">
+                            </div>
+                        `;
+                        setupToolUI('Split PDF', false, '.pdf', 'Split PDF', splitPdf, splitExtraUI);
+                        break;
+                    case 'tool-pdf-to-jpg':
+                        event.currentTarget.classList.add('border-yellow');
+                        setupToolUI('PDF to JPG', false, '.pdf', 'Convert to JPG', pdfToJpg);
+                        break;
+                    case 'tool-jpg-to-pdf':
+                        event.currentTarget.classList.add('border-green');
+                        setupToolUI('JPG to PDF', true, 'image/jpeg, image/jpg', 'Convert to PDF', jpgToPdf);
+                        break;
+                }
+                toolContent.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+    </script>
+</body>
+</html>
